@@ -1,0 +1,19 @@
+import { Suspense } from 'react';
+import { connection } from 'next/server';
+import { getUsers } from '@/app/actions/users';
+import { getSessions } from '@/app/actions/sessions';
+import FilmLockerApp from '@/components/FilmLockerApp';
+
+async function DynamicLockerContent() {
+  await connection();
+  const [users, sessions] = await Promise.all([getUsers(), getSessions()]);
+  return <FilmLockerApp users={users} sessions={sessions} />;
+}
+
+export default function HomePage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-stone-950" />}>
+      <DynamicLockerContent />
+    </Suspense>
+  );
+}

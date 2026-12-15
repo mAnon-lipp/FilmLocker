@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+:root {
+  --canvas: #FCFAF6;
+  --paper: #EFE8D8;
+  --paper-deep: #E4DCCB;
+  --ink: #1D120E;
+  --ink-soft: #2B1C16;
+  --brown: #462E24;
+  --muted: #6B5A4E;
+  --blue: #A4BCD4;
+  --coral: #F4A28C;
+  --red: #CF3A24;
+  --wine: #490B0C;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-paper: var(--paper);
+  --color-paper-deep: var(--paper-deep);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-brown: var(--brown);
+  --color-muted: var(--muted);
+  --color-blue: var(--blue);
+  --color-coral: var(--coral);
+  --color-red: var(--red);
+  --color-wine: var(--wine);
+  --container-dialog: 37.5rem;
+  --spacing-modal: calc(100dvh - 4rem);
+  --font-sans: var(--font-dm-sans);
+  --font-serif: var(--font-instrument-serif);
+}
+
+body {
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-dm-sans), sans-serif;
+}

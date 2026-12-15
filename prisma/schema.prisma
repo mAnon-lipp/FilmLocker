@@ -1,0 +1,51 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  bio       String?
+  avatarUrl String?
+  createdAt DateTime @default(now())
+  reviews   Review[]
+}
+
+model Movie {
+  id          String    @id @default(cuid())
+  tmdbId      Int       @unique
+  title       String
+  overview    String
+  releaseDate String
+  posterPath  String?
+  sessions    Session[]
+}
+
+model Session {
+  id          String   @id @default(cuid())
+  watchedDate DateTime
+  status      String   @default("ACTIVE") // "ACTIVE" (séance en cours) ou "ARCHIVED" (dans le casier)
+  movieId     String
+  movie       Movie    @relation(fields: [movieId], references: [id])
+  reviews     Review[]
+  createdAt   DateTime @default(now())
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  rating    Float
+  comment   String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionId String
+  session   Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, sessionId])
+}
+

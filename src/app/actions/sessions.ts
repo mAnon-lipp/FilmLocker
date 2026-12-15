@@ -1,0 +1,126 @@
+'use server';
+
+import { prisma } from '@/lib/prisma';
+import { revalidatePath } from 'next/cache';
+
+// 1. Rechercher un film sur TMDB en français
+export async function searchTmdbMovies(query: string) {
+  if (!query || query.trim().length < 2) return [];
+
+  const apiKey = process.env.TMDB_API_KEY;
+  const url = `https://api.themoviedb.org/3/search/movie?api_key=${apiKey}&query=${encodeURIComponent(
+    query
+  )}&language=fr-FR&include_adult=false`;
+
+  const res = await fetch(url, { next: { revalidate: 3600 } });
+  if (!res.ok) return [];
+
+  const data = await res.json();
+  return data.results.slice(0, 8).map((movie: any) => ({
+    tmdbId: movie.id,
+    title: movie.title,
+    overview: movie.overview || 'Aucune description disponible.',
+    releaseDate: movie.release_date || 'Inconnue',
+    posterPath: movie.poster_path
+      ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
+      : null,
+  }));
+}
+
+// 2. Récupérer toutes les séances pour le Casier (avec film + notes)
+export async function getSessions() {
+  return await prisma.session.findMany({
+    orderBy: { watchedDate: 'desc' },
+    include: {
+      movie: true,
+      reviews: {
+        include: { user: true },
+        orderBy: { updatedAt: 'asc' },
+      },
+    },
+  });
+}
+
+// 3. Créer une nouvelle séance (en enregistrant le film s'il n'est pas encore en base)
+export async function createSession(data: {
+  watchedDate: string;
+  movie: {
+    tmdbId: number;
+    title: string;
+    overview: string;
+    releaseDate: string;
+    posterPath: string | null;
+  };
+}) {
+  const movie = await prisma.movie.upsert({
+    where: { tmdbId: data.movie.tmdbId },
+    update: {},
+    create: {
+      tmdbId: data.movie.tmdbId,
+      title: data.movie.title,
+      overview: data.movie.overview,
+      releaseDate: data.movie.releaseDate,
+      posterPath: data.movie.posterPath,
+    },
+  });
+
+  const session = await prisma.session.create({
+    data: {
+      watchedDate: new Date(data.watchedDate),
+      movieId: movie.id,
+    },
+  });
+
+  revalidatePath('/');
+  return session;
+}
+
+// 4. Ajouter ou modifier sa note et son commentaire sur une séance
+export async function upsertReview(data: {
+  sessionId: string;
+  userId: string;
+  rating: number;
+  comment?: string;
+}) {
+  const review = await prisma.review.upsert({
+    where: {
+      userId_sessionId: {
+        userId: data.userId,
+        sessionId: data.sessionId,
+      },
+    },
+    update: {
+      rating: data.rating,
+      comment: data.comment?.trim() || null,
+    },
+    create: {
+      sessionId: data.sessionId,
+      userId: data.userId,
+      rating: data.rating,
+      comment: data.comment?.trim() || null,
+    },
+  });
+
+  revalidatePath('/');
+  return review;
+}
+
+// 5. Clôturer une séance en cours pour la ranger dans le Casier
+export async function archiveSession(sessionId: string) {
+  const session = await prisma.session.update({
+    where: { id: sessionId },
+    data: { status: 'ARCHIVED' } as any,
+  });
+
+  revalidatePath('/');
+  return session;
+}
+
+// 6. Supprimer une séance (et ses avis associés grâce au onDelete: Cascade)
+export async function deleteSession(sessionId: string) {
+  await prisma.session.delete({
+    where: { id: sessionId },
+  });
+
+  revalidatePath('/');
+}
