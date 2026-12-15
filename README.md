@@ -1,36 +1,45 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🎬 FilmLocker
 
-## Getting Started
+**FilmLocker** est une application web privée conçue pour gérer les soirées cinéma d'un groupe d'amis : lancer une séance, noter et commenter les films à chaud (ou laisser une simple note), puis archiver chaque visionnage dans un casier de dossiers colorés à onglets.
 
-First, run the development server:
+🔗 **Application en ligne :** [film-locker.vercel.app](https://film-locker.vercel.app/)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+---
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## ✨ Fonctionnalités
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **🔒 Sas de sécurité privé :** Écran de verrouillage protégé par un code d'accès partagé entre les membres du ciné-club, mémorisé localement après validation.
+- **👤 Gestion complète des profils :** Création et édition de profil (pseudo, bio personnalisée, upload et mise à jour de photo de profil hébergée sur Cloudinary) avec changement rapide de membre actif.
+- **🍿 Séances en cours (Mode Live) :**
+  - Lancement d'une nouvelle séance via la recherche de films **TMDB** (titre, affiche HD, synopsis, date de sortie) et sélection de la date de visionnage.
+  - Suivi en direct de la progression des votes du groupe (`votes / membres`) et indicateur visuel de statut personnel (*À noter* / *Tu as voté*).
+- **⭐ Notation interactive & avis à chaud :**
+  - Sélecteur d'étoiles interactif au survol et au clic de `0.5` à `5` étoiles (gestion des demi-étoiles).
+  - Ajout ou modification libre de sa note et d'un commentaire facultatif.
+  - Calcul automatique de la moyenne du groupe en temps réel.
+- **🗂️ Le Casier (Archives sous forme de dossiers) :**
+  - Clôture d'une séance terminée pour la ranger dans les archives sous forme de dossier cartonné coloré avec onglet daté.
+  - Barre de recherche instantanée par titre de film et tri dynamique (*Plus récents*, *Plus anciens*, *Meilleure note ★*, *Ordre alphabétique A-Z*).
+  - Suppression sécurisée d'une séance avec confirmation.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Learn More
+## 🛠️ Stack technique
 
-To learn more about Next.js, take a look at the following resources:
+- **Framework :** [Next.js 16](https://nextjs.org/) (App Router, Server Actions & `connection()`)
+- **Langage :** TypeScript
+- **Base de données & ORM :** PostgreSQL ([Neon](https://neon.tech/)) + [Prisma](https://www.prisma.io/)
+- **Style :** Tailwind CSS
+- **APIs & Services externes :**
+  - [TMDB API](https://www.themoviedb.org/) — Recherche de films, synopsis, dates de sortie et affiches
+  - [Cloudinary](https://cloudinary.com/) — Upload et stockage des avatars utilisateurs
+- **Hébergement :** [Vercel](https://vercel.com/)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## 🗄️ Modèle de données (Prisma)
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **`User`** : Membres du ciné-club (`name`, `bio`, `avatarUrl`).
+- **`Movie`** : Films importés depuis TMDB (`tmdbId`, `title`, `overview`, `releaseDate`, `posterPath`).
+- **`Session`** : Séances de visionnage (`watchedDate`, `status` : `ACTIVE` ou `ARCHIVED`), reliées à un film.
+- **`Review`** : Notes (`0.5` à `5`) et commentaires optionnels, uniques par couple `(userId, sessionId)`.
