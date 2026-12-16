@@ -19,14 +19,7 @@ export default function FilmLockerApp({
   useEffect(() => {
     const unlocked = localStorage.getItem('filmlocker_unlocked') === 'true';
     setIsUnlocked(unlocked);
-
-    if (unlocked) {
-      const savedId = localStorage.getItem('filmlocker_user_id');
-      if (savedId) {
-        const found = users.find((u) => u.id === savedId);
-        if (found) setCurrentUser(found);
-      }
-    }
+    localStorage.removeItem('filmlocker_user_id');
     setReady(true);
   }, [users]);
 
@@ -36,7 +29,6 @@ export default function FilmLockerApp({
   };
 
   const handleSelectUser = (user: UserProfile) => {
-    localStorage.setItem('filmlocker_user_id', user.id);
     setCurrentUser(user);
   };
 

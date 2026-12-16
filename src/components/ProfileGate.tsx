@@ -87,7 +87,7 @@ export default function ProfileGate({
                 <button
                   key={u.id}
                   onClick={() => onSelectUser(u)}
-                  className={`group relative mt-7 flex h-64 w-44 flex-col items-center gap-2 rounded-r-2xl rounded-bl-2xl rounded-tl-none px-4 pb-5 pt-6 text-center transition hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brown ${colors.folder}`}
+                  className={`group relative mt-7 flex h-auto min-h-64 w-52 flex-col items-center gap-2 rounded-r-2xl rounded-bl-2xl rounded-tl-none px-4 pb-5 pt-6 text-center transition hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brown ${colors.folder}`}
                 >
                   <span
                     aria-hidden="true"
@@ -97,20 +97,20 @@ export default function ProfileGate({
                     <img
                       src={u.avatarUrl}
                       alt=""
-                      className="h-20 w-20 rounded-full object-cover"
+                      className="h-20 w-20 shrink-0 rounded-full object-cover"
                     />
                   ) : (
                     <span
-                      className={`flex h-20 w-20 items-center justify-center rounded-full font-serif text-3xl ${colors.avatar}`}
+                      className={`flex h-20 w-20 shrink-0 items-center justify-center rounded-full font-serif text-3xl ${colors.avatar}`}
                     >
                       {u.name.slice(0, 2).toUpperCase()}
                     </span>
                   )}
-                  <span className="font-serif text-3xl leading-tight">
+                  <span className="w-full break-words font-serif text-3xl leading-tight">
                     {u.name}
                   </span>
                   {u.bio && (
-                    <span className="line-clamp-2 text-xs leading-normal">
+                    <span className="w-full whitespace-normal break-words text-xs leading-normal">
                       {u.bio}
                     </span>
                   )}
@@ -120,7 +120,7 @@ export default function ProfileGate({
 
             <button
               onClick={() => setIsCreating(true)}
-              className="mt-7 flex h-64 w-44 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-brown text-brown transition hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brown"
+              className="mt-7 flex h-64 w-52 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-brown text-brown transition hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brown"
             >
               <span className="font-serif text-6xl leading-none">+</span>
               <span className="text-sm font-bold">Créer ma fiche</span>
