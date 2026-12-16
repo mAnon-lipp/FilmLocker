@@ -16,6 +16,9 @@ const instrumentSerif = Instrument_Serif({
 export const metadata: Metadata = {
   title: "FilmLocker — Ciné-club privé",
   description: "Les dossiers de nos séances, rangés au chaud.",
+  icons: {
+    icon: "/filmlocker-icone-1024.png",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
