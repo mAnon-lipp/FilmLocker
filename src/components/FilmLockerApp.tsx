@@ -1,9 +1,10 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import ProfileGate, { UserProfile } from './ProfileGate';
-import LockerBoard, { SessionWithDetails } from './LockerBoard';
+import ProfileGate from './ProfileGate';
+import LockerBoard from './LockerBoard';
 import ClubLockScreen from './ClubLockScreen';
+import type { UserProfile, SessionWithDetails } from '@/types/locker';
 
 export default function FilmLockerApp({
   users,
