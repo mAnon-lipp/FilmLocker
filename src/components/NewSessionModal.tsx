@@ -12,19 +12,39 @@ type TmdbMovie = {
   posterPath: string | null;
 };
 
+function formatLocalDateInput(date: Date) {
+  const offsetDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return offsetDate.toISOString().slice(0, 10);
+}
+
+function formatLocalDateTimeInput(date: Date) {
+  const offsetDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return offsetDate.toISOString().slice(0, 16);
+}
+
 export default function NewSessionModal({
   onClose,
+  initialStatus,
 }: {
   onClose: () => void;
+  initialStatus: 'ACTIVE' | 'UPCOMING';
 }) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<TmdbMovie[]>([]);
   const [selectedMovie, setSelectedMovie] = useState<TmdbMovie | null>(null);
   const [watchedDate, setWatchedDate] = useState(
-    new Date().toISOString().split('T')[0]
+    formatLocalDateInput(new Date())
   );
+  const [scheduledAt, setScheduledAt] = useState(() => {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    tomorrow.setHours(20, 30, 0, 0);
+    return formatLocalDateTimeInput(tomorrow);
+  });
+  const [reminderMinutesBefore, setReminderMinutesBefore] = useState('1440');
   const [searching, setSearching] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(async () => {
@@ -45,9 +65,32 @@ export default function NewSessionModal({
     e.preventDefault();
     if (!selectedMovie) return;
     setSaving(true);
-    await createSession({ watchedDate, movie: selectedMovie });
-    setSaving(false);
-    onClose();
+    setError(null);
+    try {
+      await createSession({
+        watchedDate:
+          initialStatus === 'UPCOMING'
+            ? new Date(scheduledAt).toISOString()
+            : new Date(`${watchedDate}T12:00:00`).toISOString(),
+        status: initialStatus,
+        reminderMinutesBefore:
+          initialStatus === 'UPCOMING'
+            ? reminderMinutesBefore === 'none'
+              ? null
+              : Number(reminderMinutesBefore)
+            : undefined,
+        movie: selectedMovie,
+      });
+      onClose();
+    } catch (submitError) {
+      setError(
+        submitError instanceof Error
+          ? submitError.message
+          : 'Impossible d’enregistrer la séance.'
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -61,10 +104,14 @@ export default function NewSessionModal({
           ✕
         </button>
         <h2 className="font-serif text-4xl leading-tight sm:text-5xl">
-          Lancer une séance
+          {initialStatus === 'UPCOMING'
+            ? 'Planifier une séance'
+            : 'Lancer une séance'}
         </h2>
         <p className="text-sm text-muted">
-          Cherchez un film dans la base TMDB.
+          {initialStatus === 'UPCOMING'
+            ? 'Choisissez un film et la date de votre soirée.'
+            : 'Cherchez un film dans la base TMDB.'}
         </p>
       </div>
 
@@ -148,18 +195,60 @@ export default function NewSessionModal({
           </div>
         )}
 
-        <div className="mt-4">
-          <label className="mb-1 block text-xs font-bold">
-            Date du visionnage
-          </label>
-          <input
-            type="date"
-            required
-            value={watchedDate}
-            onChange={(e) => setWatchedDate(e.target.value)}
-            className="h-12 w-full rounded-xl border-2 border-brown bg-canvas px-4 text-base text-ink focus:outline-none focus:ring-2 focus:ring-coral"
-          />
-        </div>
+        {initialStatus === 'UPCOMING' ? (
+          <>
+            <div className="mt-4">
+              <label className="mb-1 block text-xs font-bold">
+                Date et heure de la séance
+              </label>
+              <input
+                type="datetime-local"
+                required
+                min={formatLocalDateTimeInput(new Date())}
+                value={scheduledAt}
+                onChange={(e) => setScheduledAt(e.target.value)}
+                className="h-12 w-full rounded-xl border-2 border-brown bg-canvas px-4 text-base text-ink focus:outline-none focus:ring-2 focus:ring-coral"
+              />
+            </div>
+            <div className="mt-4">
+              <label
+                htmlFor="session-reminder"
+                className="mb-1 block text-xs font-bold"
+              >
+                Rappel
+              </label>
+              <select
+                id="session-reminder"
+                value={reminderMinutesBefore}
+                onChange={(e) => setReminderMinutesBefore(e.target.value)}
+                className="h-12 w-full rounded-xl border-2 border-brown bg-canvas px-4 text-base text-ink focus:outline-none focus:ring-2 focus:ring-coral"
+              >
+                <option value="1440">La veille</option>
+                <option value="60">1 heure avant</option>
+                <option value="none">Aucun rappel</option>
+              </select>
+            </div>
+          </>
+        ) : (
+          <div className="mt-4">
+            <label className="mb-1 block text-xs font-bold">
+              Date du visionnage
+            </label>
+            <input
+              type="date"
+              required
+              value={watchedDate}
+              onChange={(e) => setWatchedDate(e.target.value)}
+              className="h-12 w-full rounded-xl border-2 border-brown bg-canvas px-4 text-base text-ink focus:outline-none focus:ring-2 focus:ring-coral"
+            />
+          </div>
+        )}
+
+        {error && (
+          <p role="alert" className="mt-3 text-sm font-medium text-red">
+            {error}
+          </p>
+        )}
 
         <div className="mt-7 flex justify-end gap-3">
           <button
@@ -174,7 +263,13 @@ export default function NewSessionModal({
             disabled={!selectedMovie || saving}
             className="h-12 rounded-full bg-brown px-6 font-bold text-paper transition hover:bg-ink-soft disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {saving ? 'Ouverture...' : 'Ouvrir la séance'}
+            {saving
+              ? initialStatus === 'UPCOMING'
+                ? 'Planification...'
+                : 'Ouverture...'
+              : initialStatus === 'UPCOMING'
+                ? 'Planifier la séance'
+                : 'Ouvrir la séance'}
           </button>
         </div>
       </form>

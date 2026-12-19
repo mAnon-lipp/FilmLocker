@@ -44,6 +44,8 @@ export async function getSessions() {
 // 3. Créer une nouvelle séance (en enregistrant le film s'il n'est pas encore en base)
 export async function createSession(data: {
   watchedDate: string;
+  status?: 'ACTIVE' | 'UPCOMING';
+  reminderMinutesBefore?: number | null;
   movie: {
     tmdbId: number;
     title: string;
@@ -52,6 +54,30 @@ export async function createSession(data: {
     posterPath: string | null;
   };
 }) {
+  const watchedDate = new Date(data.watchedDate);
+  if (Number.isNaN(watchedDate.getTime())) {
+    throw new Error('La date de la séance est invalide.');
+  }
+
+  const status = data.status ?? 'ACTIVE';
+  if (status !== 'ACTIVE' && status !== 'UPCOMING') {
+    throw new Error('Le statut de la séance est invalide.');
+  }
+  if (status === 'UPCOMING' && watchedDate <= new Date()) {
+    throw new Error('Une séance planifiée doit avoir une date future.');
+  }
+
+  const reminderMinutesBefore =
+    data.reminderMinutesBefore === undefined
+      ? 1440
+      : data.reminderMinutesBefore;
+  if (
+    reminderMinutesBefore !== null &&
+    ![60, 1440].includes(reminderMinutesBefore)
+  ) {
+    throw new Error('Le délai de rappel est invalide.');
+  }
+
   const movie = await prisma.movie.upsert({
     where: { tmdbId: data.movie.tmdbId },
     update: {},
@@ -66,13 +92,57 @@ export async function createSession(data: {
 
   const session = await prisma.session.create({
     data: {
-      watchedDate: new Date(data.watchedDate),
+      watchedDate,
+      status,
+      reminderMinutesBefore,
       movieId: movie.id,
     },
   });
 
   revalidatePath('/');
   return session;
+}
+
+export async function updateSessionReminder(
+  sessionId: string,
+  reminderMinutesBefore: number | null
+) {
+  if (
+    !sessionId ||
+    (reminderMinutesBefore !== null &&
+      ![60, 1440].includes(reminderMinutesBefore))
+  ) {
+    throw new Error('Le rappel de la séance est invalide.');
+  }
+
+  const session = await prisma.session.update({
+    where: { id: sessionId },
+    data: { reminderMinutesBefore },
+  });
+
+  revalidatePath('/');
+  return session;
+}
+
+export async function startScheduledSession(sessionId: string) {
+  if (!sessionId) {
+    throw new Error('Séance invalide.');
+  }
+
+  const result = await prisma.session.updateMany({
+    where: {
+      id: sessionId,
+      status: 'UPCOMING',
+      watchedDate: { lte: new Date() },
+    },
+    data: { status: 'ACTIVE' },
+  });
+
+  if (result.count === 0) {
+    throw new Error('Cette séance ne peut pas encore être démarrée.');
+  }
+
+  revalidatePath('/');
 }
 
 export async function getTmdbMovieDetails(tmdbId: number) {

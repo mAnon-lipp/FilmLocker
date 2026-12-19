@@ -13,6 +13,9 @@
 - **🍿 Séances en cours (Mode Live) :**
   - Lancement d'une nouvelle séance via la recherche de films **TMDB** (titre, affiche HD, synopsis, date de sortie) et sélection de la date de visionnage.
   - Suivi en direct de la progression des votes du groupe (`votes / membres`) et indicateur visuel de statut personnel (*À noter* / *Tu as voté*).
+- **📅 Calendrier des séances :**
+  - Planification de soirées à venir, affichage dans un calendrier mensuel et démarrage manuel à la date prévue.
+  - Rappel visuel sur l'accueil à l'approche d'une séance et ajout des soirées à Google Calendar.
 - **🎬 À voir ensemble (watchlist partagée) :**
   - Propositions de films depuis TMDB, votes du groupe, filtres et tirage au sort.
   - Détails du film (synopsis, genres, classification disponible et mots-clés TMDB) avant de le choisir.
@@ -45,5 +48,5 @@
 
 - **`User`** : Membres du ciné-club (`name`, `bio`, `avatarUrl`).
 - **`Movie`** : Films importés depuis TMDB (`tmdbId`, `title`, `overview`, `releaseDate`, `posterPath`).
-- **`Session`** : Séances de visionnage (`watchedDate`, `status` : `ACTIVE` ou `ARCHIVED`), reliées à un film.
+- **`Session`** : Séances de visionnage (`watchedDate`, `status` : `UPCOMING`, `ACTIVE` ou `ARCHIVED`, délai de rappel), reliées à un film.
 - **`Review`** : Notes (`0.5` à `5`) et commentaires optionnels, uniques par couple `(userId, sessionId)`.

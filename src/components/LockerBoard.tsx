@@ -1,9 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { getGoogleCalendarUrl, getReminderWindowSession } from '@/lib/calendar';
 import type { UserProfile, SessionWithDetails } from '@/types/locker';
 import ActiveSessionsPanel from './ActiveSessionsPanel';
 import ArchivePanel from './ArchivePanel';
+import CalendarPanel from './CalendarPanel';
 import EditProfileModal from './EditProfileModal';
 import NewSessionModal from './NewSessionModal';
 import SessionDetailsModal from './SessionDetailsModal';
@@ -26,9 +28,13 @@ export default function LockerBoard({
   onUpdateUser: (user: UserProfile) => void;
 }) {
   const [activeTab, setActiveTab] = useState<
-    'ACTIVE' | 'ARCHIVED' | 'WATCHLIST'
+    'ACTIVE' | 'ARCHIVED' | 'WATCHLIST' | 'CALENDAR'
   >('ACTIVE');
   const [isNewModalOpen, setIsNewModalOpen] = useState(false);
+  const [newSessionStatus, setNewSessionStatus] = useState<
+    'ACTIVE' | 'UPCOMING'
+  >('ACTIVE');
+  const [now] = useState(() => new Date());
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
 
@@ -38,6 +44,10 @@ export default function LockerBoard({
   const archivedSessions = sessions.filter(
     (session) => session.status === 'ARCHIVED'
   );
+  const upcomingSessions = sessions.filter(
+    (session) => session.status === 'UPCOMING'
+  );
+  const reminderSession = getReminderWindowSession(upcomingSessions, now);
   const activeSession =
     sessions.find((session) => session.id === activeSessionId) ?? null;
 
@@ -91,15 +101,32 @@ export default function LockerBoard({
               >
                 À voir ensemble
               </button>
+              <button
+                onClick={() => setActiveTab('CALENDAR')}
+                className={`rounded-full px-4 py-2.5 text-sm font-medium transition ${
+                  activeTab === 'CALENDAR'
+                    ? 'bg-coral text-ink'
+                    : 'text-muted hover:bg-canvas'
+                }`}
+              >
+                Calendrier
+              </button>
             </nav>
           </div>
 
           <div className="flex items-center gap-2.5">
             <button
-              onClick={() => setIsNewModalOpen(true)}
+              onClick={() => {
+                setNewSessionStatus(
+                  activeTab === 'CALENDAR' ? 'UPCOMING' : 'ACTIVE'
+                );
+                setIsNewModalOpen(true);
+              }}
               className="h-11 rounded-full bg-brown px-5 text-sm font-bold text-paper transition hover:bg-ink-soft"
             >
-              + Lancer une séance
+              {activeTab === 'CALENDAR'
+                ? '+ Planifier une séance'
+                : '+ Lancer une séance'}
             </button>
 
             <button
@@ -135,25 +162,73 @@ export default function LockerBoard({
         </div>
       </header>
 
-      <main className="w-full px-4 py-8 sm:px-6 sm:py-10 lg:px-8 xl:px-12">
+      <main className="w-full px-4 pt-8 sm:px-6 sm:pt-10 lg:px-8 xl:px-12">
+        {activeTab === 'ACTIVE' && reminderSession && (
+          <div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl bg-red p-4 text-paper sm:px-5">
+            <span aria-hidden="true" className="text-2xl">
+              📅
+            </span>
+            <p className="min-w-0 flex-1 text-sm">
+              <strong>
+                Prochaine séance{' '}
+                {new Date(reminderSession.watchedDate).toLocaleDateString(
+                  'fr-FR',
+                  { weekday: 'long', day: 'numeric', month: 'short' }
+                )}
+              </strong>
+              {' · '}
+              {reminderSession.movie.title} à{' '}
+              {new Date(reminderSession.watchedDate).toLocaleTimeString(
+                'fr-FR',
+                { hour: '2-digit', minute: '2-digit' }
+              )}
+            </p>
+            <a
+              href={getGoogleCalendarUrl(reminderSession)}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-full bg-paper px-4 py-2.5 text-xs font-bold text-red transition hover:bg-canvas"
+            >
+              Ajouter à mon agenda
+            </a>
+            <button
+              type="button"
+              onClick={() => setActiveTab('CALENDAR')}
+              className="px-1 py-2 text-xs font-bold underline"
+            >
+              Voir le calendrier
+            </button>
+          </div>
+        )}
         {activeTab === 'ACTIVE' ? (
           <ActiveSessionsPanel
             sessions={activeSessions}
             currentUser={currentUser}
             userCount={users.length}
             onOpen={(session) => setActiveSessionId(session.id)}
-            onCreate={() => setIsNewModalOpen(true)}
+            onCreate={() => {
+              setNewSessionStatus('ACTIVE');
+              setIsNewModalOpen(true);
+            }}
           />
         ) : activeTab === 'ARCHIVED' ? (
           <ArchivePanel
             sessions={archivedSessions}
             onOpen={(session) => setActiveSessionId(session.id)}
           />
-        ) : (
+        ) : activeTab === 'WATCHLIST' ? (
           <WatchlistPanel
             entries={watchlist}
             currentUser={currentUser}
             onLaunch={() => setActiveTab('ACTIVE')}
+          />
+        ) : (
+          <CalendarPanel
+            sessions={upcomingSessions}
+            onSchedule={() => {
+              setNewSessionStatus('UPCOMING');
+              setIsNewModalOpen(true);
+            }}
           />
         )}
       </main>
@@ -162,8 +237,8 @@ export default function LockerBoard({
         <NewSessionModal
           onClose={() => {
             setIsNewModalOpen(false);
-            setActiveTab('ACTIVE');
           }}
+          initialStatus={newSessionStatus}
         />
       )}
 

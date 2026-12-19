@@ -51,13 +51,14 @@ model WatchlistVote {
 }
 
 model Session {
-  id          String   @id @default(cuid())
-  watchedDate DateTime
-  status      String   @default("ACTIVE") // "ACTIVE" (séance en cours) ou "ARCHIVED" (dans le casier)
-  movieId     String
-  movie       Movie    @relation(fields: [movieId], references: [id])
-  reviews     Review[]
-  createdAt   DateTime @default(now())
+  id                     String   @id @default(cuid())
+  watchedDate            DateTime
+  status                 String   @default("ACTIVE") // "UPCOMING", "ACTIVE" (séance en cours) ou "ARCHIVED" (dans le casier)
+  reminderMinutesBefore  Int?     @default(1440)
+  movieId                String
+  movie                  Movie    @relation(fields: [movieId], references: [id])
+  reviews                Review[]
+  createdAt              DateTime @default(now())
 }
 
 model Review {

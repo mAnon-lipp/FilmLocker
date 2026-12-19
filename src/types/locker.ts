@@ -9,6 +9,7 @@ export type SessionWithDetails = {
   id: string;
   watchedDate: Date;
   status: string;
+  reminderMinutesBefore: number | null;
   movie: {
     id: string;
     tmdbId: number;
