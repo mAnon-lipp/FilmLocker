@@ -35,6 +35,8 @@ export default function CalendarPanel({
     () => new Date(new Date().getFullYear(), new Date().getMonth(), 1)
   );
   const [now] = useState(() => new Date());
+  const [selectedSession, setSelectedSession] =
+    useState<SessionWithDetails | null>(null);
   const [openAgendaId, setOpenAgendaId] = useState<string | null>(null);
   const [updatingReminderId, setUpdatingReminderId] = useState<string | null>(
     null
@@ -81,10 +83,13 @@ export default function CalendarPanel({
     });
   }, [sessionsByDate, visibleMonth]);
 
-  const sortedSessions = [...sessions].sort(
-    (a, b) =>
-      new Date(a.watchedDate).getTime() - new Date(b.watchedDate).getTime()
-  );
+  const sortedSessions = sessions
+    .filter((session) => session.status === 'UPCOMING')
+    .sort(
+      (a, b) =>
+        new Date(a.watchedDate).getTime() -
+        new Date(b.watchedDate).getTime()
+    );
 
   const changeMonth = (amount: number) => {
     setVisibleMonth(
@@ -137,7 +142,7 @@ export default function CalendarPanel({
           Calendrier
         </h2>
         <p className="mt-2 text-sm text-muted">
-          Les prochaines soirées du club, avec rappel avant la séance.
+          L&apos;historique du club et les prochaines soirées prévues.
         </p>
       </div>
 
@@ -200,40 +205,65 @@ export default function CalendarPanel({
                       {date.getDate()}
                     </span>
                     <div className="mt-1 space-y-1">
-                      {daySessions.slice(0, 2).map((session) => (
-                        <div
-                          key={session.id}
-                          title={`${new Date(session.watchedDate).toLocaleTimeString(
-                            'fr-FR',
-                            { hour: '2-digit', minute: '2-digit' }
-                          )} ${session.movie.title}`}
-                          className={`truncate rounded px-1 py-1 text-[9px] font-bold leading-tight sm:text-[11px] ${
-                            SESSION_COLORS[
-                              sessions.findIndex(
-                                (candidate) => candidate.id === session.id
-                              ) % SESSION_COLORS.length
-                            ]
-                          }`}
-                        >
-                          <span className="hidden sm:inline">
-                            {new Date(session.watchedDate).toLocaleTimeString(
-                              'fr-FR',
-                              { hour: '2-digit', minute: '2-digit' }
-                            )}{' '}
-                          </span>
-                          {session.movie.title}
-                        </div>
-                      ))}
-                      {daySessions.length > 2 && (
-                        <p className="px-1 text-[9px] text-muted">
-                          +{daySessions.length - 2}
-                        </p>
-                      )}
+                      {daySessions.map((session) => {
+                        const eventColor =
+                          session.status === 'ARCHIVED'
+                            ? 'bg-paper-deep text-ink'
+                            : session.status === 'ACTIVE'
+                              ? 'bg-blue text-ink'
+                              : 'bg-red text-paper';
+
+                        return (
+                          <button
+                            type="button"
+                            key={session.id}
+                            onClick={() => setSelectedSession(session)}
+                            aria-haspopup="dialog"
+                            aria-label={`Détails de ${session.movie.title}, ${new Date(
+                              session.watchedDate
+                            ).toLocaleTimeString('fr-FR', {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}`}
+                            title={`${new Date(
+                              session.watchedDate
+                            ).toLocaleTimeString('fr-FR', {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })} ${session.movie.title}`}
+                            className={`block w-full truncate rounded px-1 py-1 text-left text-[9px] font-bold leading-tight transition hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brown sm:text-[11px] ${eventColor}`}
+                          >
+                            <span className="hidden sm:inline">
+                              {new Date(
+                                session.watchedDate
+                              ).toLocaleTimeString('fr-FR', {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}{' '}
+                            </span>
+                            {session.movie.title}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 );
               })}
             </div>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted">
+            <span className="flex items-center gap-2">
+              <span className="h-3 w-3 rounded-sm bg-paper-deep" />
+              Films vus
+            </span>
+            <span className="flex items-center gap-2">
+              <span className="h-3 w-3 rounded-sm bg-blue" />
+              Séances en cours
+            </span>
+            <span className="flex items-center gap-2">
+              <span className="h-3 w-3 rounded-sm bg-red" />
+              Séances planifiées
+            </span>
           </div>
         </div>
 
@@ -389,6 +419,73 @@ export default function CalendarPanel({
         <p role="alert" className="mt-4 text-sm font-medium text-red">
           {error}
         </p>
+      )}
+
+      {selectedSession && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink-soft/60 p-4"
+          onClick={() => setSelectedSession(null)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') setSelectedSession(null);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="calendar-session-title"
+            className="relative w-full max-w-sm rounded-2xl bg-paper p-6 text-ink shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setSelectedSession(null)}
+              aria-label="Fermer les détails"
+              className="absolute right-4 top-4 rounded-full px-2 py-1 text-xl text-brown transition hover:bg-coral"
+            >
+              ×
+            </button>
+            <p className="text-xs font-bold uppercase tracking-widest text-muted">
+              {selectedSession.status === 'ARCHIVED'
+                ? 'Film déjà vu'
+                : selectedSession.status === 'ACTIVE'
+                  ? 'Séance en cours'
+                  : 'Séance planifiée'}
+            </p>
+            <h3
+              id="calendar-session-title"
+              className="mt-2 pr-8 font-serif text-3xl leading-tight"
+            >
+              {selectedSession.movie.title}
+            </h3>
+            <p className="mt-3 text-sm text-muted">
+              {new Date(selectedSession.watchedDate).toLocaleDateString(
+                'fr-FR',
+                {
+                  weekday: 'long',
+                  day: 'numeric',
+                  month: 'long',
+                  year: 'numeric',
+                }
+              )}
+            </p>
+            <p className="mt-1 text-lg font-bold">
+              {new Date(selectedSession.watchedDate).toLocaleTimeString(
+                'fr-FR',
+                { hour: '2-digit', minute: '2-digit' }
+              )}
+            </p>
+            {selectedSession.status === 'UPCOMING' && (
+              <a
+                href={getGoogleCalendarUrl(selectedSession)}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-5 inline-flex rounded-full bg-brown px-4 py-2.5 text-sm font-bold text-paper transition hover:bg-ink-soft"
+              >
+                Ajouter à Google Calendar ↗
+              </a>
+            )}
+          </div>
+        </div>
       )}
     </section>
   );

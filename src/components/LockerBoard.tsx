@@ -224,7 +224,7 @@ export default function LockerBoard({
           />
         ) : (
           <CalendarPanel
-            sessions={upcomingSessions}
+            sessions={sessions}
             onSchedule={() => {
               setNewSessionStatus('UPCOMING');
               setIsNewModalOpen(true);
