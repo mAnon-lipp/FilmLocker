@@ -75,6 +75,65 @@ export async function createSession(data: {
   return session;
 }
 
+export async function getTmdbMovieDetails(tmdbId: number) {
+  if (!Number.isInteger(tmdbId) || tmdbId <= 0) {
+    throw new Error('Identifiant de film invalide.');
+  }
+
+  const apiKey = process.env.TMDB_API_KEY;
+  if (!apiKey) {
+    throw new Error('La recherche de détails TMDB est indisponible.');
+  }
+
+  const url = new URL(`https://api.themoviedb.org/3/movie/${tmdbId}`);
+  url.searchParams.set('api_key', apiKey);
+  url.searchParams.set('language', 'fr-FR');
+  url.searchParams.set('append_to_response', 'release_dates,keywords');
+
+  const response = await fetch(url, { next: { revalidate: 86400 } });
+  if (!response.ok) {
+    throw new Error('Impossible de récupérer les détails du film sur TMDB.');
+  }
+
+  const data = await response.json();
+  const releases = data.release_dates?.results ?? [];
+  const preferredCountries = ['FR', 'GB', 'US'];
+  const certification = preferredCountries
+    .map(
+      (country) =>
+        releases.find((release: { iso_3166_1: string }) =>
+          country === release.iso_3166_1
+        )?.release_dates?.find(
+          (releaseDate: { certification?: string }) =>
+            releaseDate.certification?.trim()
+        )?.certification
+    )
+    .find(Boolean);
+  const keywords = data.keywords?.keywords ?? data.keywords?.results ?? [];
+
+  return {
+    genres: (data.genres ?? []).map(
+      (genre: { id: number; name: string }) => genre.name
+    ),
+    certification: certification || null,
+    certificationCountry: certification
+      ? preferredCountries.find((country) =>
+          releases
+            .find((release: { iso_3166_1: string }) =>
+              country === release.iso_3166_1
+            )
+            ?.release_dates?.some(
+              (releaseDate: { certification?: string }) =>
+                releaseDate.certification?.trim() === certification
+            )
+        ) ?? null
+      : null,
+    keywords: keywords
+      .map((keyword: { id: number; name: string }) => keyword.name)
+      .slice(0, 8),
+  };
+}
+
 // 4. Ajouter ou modifier sa note et son commentaire sur une séance
 export async function upsertReview(data: {
   sessionId: string;

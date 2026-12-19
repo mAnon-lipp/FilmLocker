@@ -8,12 +8,14 @@ datasource db {
 }
 
 model User {
-  id        String   @id @default(cuid())
-  name      String
-  bio       String?
-  avatarUrl String?
-  createdAt DateTime @default(now())
-  reviews   Review[]
+  id                 String            @id @default(cuid())
+  name               String
+  bio                String?
+  avatarUrl          String?
+  createdAt          DateTime          @default(now())
+  reviews            Review[]
+  watchlistEntries   WatchlistEntry[]
+  watchlistVotes     WatchlistVote[]
 }
 
 model Movie {
@@ -24,6 +26,28 @@ model Movie {
   releaseDate String
   posterPath  String?
   sessions    Session[]
+  watchlistEntry WatchlistEntry?
+}
+
+model WatchlistEntry {
+  id           String          @id @default(cuid())
+  movieId      String          @unique
+  movie        Movie           @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  proposedById String
+  proposedBy   User            @relation(fields: [proposedById], references: [id], onDelete: Cascade)
+  votes        WatchlistVote[]
+  createdAt    DateTime        @default(now())
+}
+
+model WatchlistVote {
+  id        String         @id @default(cuid())
+  entryId   String
+  entry     WatchlistEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime       @default(now())
+
+  @@unique([entryId, userId])
 }
 
 model Session {

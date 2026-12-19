@@ -25,3 +25,22 @@ export type SessionWithDetails = {
     user: UserProfile;
   }[];
 };
+
+export type WatchlistEntryWithDetails = {
+  id: string;
+  createdAt: Date;
+  movie: {
+    id: string;
+    tmdbId: number;
+    title: string;
+    overview: string;
+    releaseDate: string;
+    posterPath: string | null;
+  };
+  proposedBy: UserProfile;
+  votes: {
+    id: string;
+    userId: string;
+    user: UserProfile;
+  }[];
+};

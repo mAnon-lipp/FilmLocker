@@ -7,21 +7,27 @@ import ArchivePanel from './ArchivePanel';
 import EditProfileModal from './EditProfileModal';
 import NewSessionModal from './NewSessionModal';
 import SessionDetailsModal from './SessionDetailsModal';
+import WatchlistPanel from './WatchlistPanel';
+import type { WatchlistEntryWithDetails } from '@/types/locker';
 
 export default function LockerBoard({
   currentUser,
   users,
   sessions,
+  watchlist,
   onSwitchUser,
   onUpdateUser,
 }: {
   currentUser: UserProfile;
   users: UserProfile[];
   sessions: SessionWithDetails[];
+  watchlist: WatchlistEntryWithDetails[];
   onSwitchUser: () => void;
   onUpdateUser: (user: UserProfile) => void;
 }) {
-  const [activeTab, setActiveTab] = useState<'ACTIVE' | 'ARCHIVED'>('ACTIVE');
+  const [activeTab, setActiveTab] = useState<
+    'ACTIVE' | 'ARCHIVED' | 'WATCHLIST'
+  >('ACTIVE');
   const [isNewModalOpen, setIsNewModalOpen] = useState(false);
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
@@ -39,12 +45,12 @@ export default function LockerBoard({
     <div className="min-h-screen bg-paper text-ink">
       <header className="relative z-30 border-b border-brown/15 bg-paper">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4">
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center gap-4">
             <h1 className="font-serif text-3xl leading-none">FilmLocker</h1>
 
             <nav
               aria-label="Navigation principale"
-              className="flex items-center gap-2"
+              className="flex flex-wrap items-center gap-2"
             >
               <button
                 onClick={() => setActiveTab('ACTIVE')}
@@ -74,6 +80,16 @@ export default function LockerBoard({
                 <span className="text-xs font-bold">
                   {archivedSessions.length}
                 </span>
+              </button>
+              <button
+                onClick={() => setActiveTab('WATCHLIST')}
+                className={`rounded-full px-4 py-2.5 text-sm font-medium transition ${
+                  activeTab === 'WATCHLIST'
+                    ? 'bg-coral text-ink'
+                    : 'text-muted hover:bg-canvas'
+                }`}
+              >
+                À voir ensemble
               </button>
             </nav>
           </div>
@@ -128,10 +144,16 @@ export default function LockerBoard({
             onOpen={(session) => setActiveSessionId(session.id)}
             onCreate={() => setIsNewModalOpen(true)}
           />
-        ) : (
+        ) : activeTab === 'ARCHIVED' ? (
           <ArchivePanel
             sessions={archivedSessions}
             onOpen={(session) => setActiveSessionId(session.id)}
+          />
+        ) : (
+          <WatchlistPanel
+            entries={watchlist}
+            currentUser={currentUser}
+            onLaunch={() => setActiveTab('ACTIVE')}
           />
         )}
       </main>

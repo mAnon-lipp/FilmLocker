@@ -5,13 +5,16 @@ import ProfileGate from './ProfileGate';
 import LockerBoard from './LockerBoard';
 import ClubLockScreen from './ClubLockScreen';
 import type { UserProfile, SessionWithDetails } from '@/types/locker';
+import type { WatchlistEntryWithDetails } from '@/types/locker';
 
 export default function FilmLockerApp({
   users,
   sessions,
+  watchlist,
 }: {
   users: UserProfile[];
   sessions: SessionWithDetails[];
+  watchlist: WatchlistEntryWithDetails[];
 }) {
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
@@ -53,6 +56,7 @@ export default function FilmLockerApp({
       currentUser={currentUser}
       users={users}
       sessions={sessions}
+      watchlist={watchlist}
       onSwitchUser={handleSwitchUser}
       onUpdateUser={setCurrentUser}
     />
