@@ -111,7 +111,7 @@ export default function ArchivePanel({
           </p>
         </div>
       ) : (
-        <div className="-mx-6 pt-5">
+        <div className="-mx-4 pt-5 sm:-mx-6 lg:-mx-8 xl:-mx-12">
           {filteredSessions.map((session, index) => {
             const average = getAverageRating(session.reviews);
             const colorClass =
@@ -129,17 +129,17 @@ export default function ArchivePanel({
                 type="button"
                 key={session.id}
                 onClick={() => onOpen(session)}
-                className="group relative -mt-14 block h-36 w-full cursor-pointer p-0 text-left transition-transform duration-500 ease-in-out hover:-translate-y-8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brown first:mt-0"
+                className="group relative mt-10 block h-auto min-h-36 w-full cursor-pointer p-0 text-left transition-transform duration-500 ease-in-out hover:-translate-y-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brown first:mt-0 sm:-mt-14 sm:h-36 sm:hover:-translate-y-8"
               >
                 <div
                   className={`absolute -top-7 h-7 w-28 rounded-t-xl border-x border-t ${colorClass} ${tabPosition}`}
                 />
                 <div
-                  className={`flex h-full items-center px-6 py-5 ${colorClass}`}
+                  className={`flex min-h-36 items-center px-5 py-5 sm:h-full sm:px-6 ${colorClass}`}
                 >
-                  <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+                  <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
                     <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-4">
-                      <h3 className="truncate font-serif text-3xl leading-none sm:text-4xl">
+                      <h3 className="line-clamp-2 break-words font-serif text-2xl leading-tight sm:truncate sm:text-4xl sm:leading-none">
                         {session.movie.title}
                       </h3>
                       <p className="shrink-0 text-xs opacity-80 sm:text-sm">
@@ -147,7 +147,7 @@ export default function ArchivePanel({
                       </p>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-3 text-sm font-bold">
+                    <div className="flex shrink-0 items-center gap-3 text-xs font-bold sm:text-sm">
                       <span
                         aria-label={`Note du groupe ${average || 'non notée'} sur 5`}
                       >
