@@ -129,13 +129,13 @@ export default function ArchivePanel({
                 type="button"
                 key={session.id}
                 onClick={() => onOpen(session)}
-                className="group relative mt-10 block h-auto min-h-36 w-full cursor-pointer p-0 text-left transition-transform duration-500 ease-in-out hover:-translate-y-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brown first:mt-0 sm:-mt-14 sm:h-36 sm:hover:-translate-y-8"
+                className="group relative -mt-10 block h-auto min-h-36 w-full cursor-pointer p-0 text-left transition-transform duration-500 ease-in-out hover:-translate-y-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brown first:mt-0 sm:-mt-14 sm:h-36 sm:hover:-translate-y-8"
               >
                 <div
                   className={`absolute -top-7 h-7 w-28 rounded-t-xl border-x border-t ${colorClass} ${tabPosition}`}
                 />
                 <div
-                  className={`flex min-h-36 items-center px-5 py-5 sm:h-full sm:px-6 ${colorClass}`}
+                  className={`flex min-h-36 items-start px-5 py-4 sm:h-full sm:items-center sm:px-6 sm:py-5 ${colorClass}`}
                 >
                   <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
                     <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-4">
