@@ -69,3 +69,12 @@ export async function toggleWatchlistVote(entryId: string, userId: string) {
 
   revalidatePath('/');
 }
+
+export async function removeWatchlistEntry(entryId: string) {
+  if (!entryId) {
+    throw new Error('Film invalide.');
+  }
+
+  await prisma.watchlistEntry.delete({ where: { id: entryId } });
+  revalidatePath('/');
+}

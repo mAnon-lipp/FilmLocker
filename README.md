@@ -16,7 +16,7 @@
 - **🎬 À voir ensemble (watchlist partagée) :**
   - Propositions de films depuis TMDB, votes du groupe, filtres et tirage au sort.
   - Détails du film (synopsis, genres, classification disponible et mots-clés TMDB) avant de le choisir.
-  - Lancement direct d'une séance depuis la liste.
+  - Lancement direct d'une séance ou retrait d'une proposition depuis la liste.
 - **⭐ Notation interactive & avis à chaud :**
   - Sélecteur d'étoiles interactif au survol et au clic de `0.5` à `5` étoiles (gestion des demi-étoiles).
   - Ajout ou modification libre de sa note et d'un commentaire facultatif.

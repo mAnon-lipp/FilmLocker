@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   addWatchlistMovie,
+  removeWatchlistEntry,
   toggleWatchlistVote,
 } from '@/app/actions/watchlist';
 import {
@@ -153,6 +154,28 @@ export default function WatchlistPanel({
     }
   };
 
+  const handleRemove = async (entry: WatchlistEntryWithDetails) => {
+    const confirmed = window.confirm(
+      `Retirer « ${entry.movie.title} » de la liste commune ?`
+    );
+    if (!confirmed) return;
+
+    setBusyEntryId(entry.id);
+    setError('');
+    setDetailsError('');
+    try {
+      await removeWatchlistEntry(entry.id);
+      if (randomEntryId === entry.id) setRandomEntryId(null);
+      if (selectedEntryId === entry.id) handleCloseDetails();
+    } catch {
+      const message = 'Impossible de retirer ce film de la liste. Réessaie.';
+      if (selectedEntryId === entry.id) setDetailsError(message);
+      else setError(message);
+    } finally {
+      setBusyEntryId(null);
+    }
+  };
+
   const handleLaunch = async (entry: WatchlistEntryWithDetails) => {
     setBusyEntryId(entry.id);
     setError('');
@@ -224,9 +247,10 @@ export default function WatchlistPanel({
             <div className="hidden grid-cols-12 items-center gap-3 border-b-2 border-brown px-4 py-2 text-xs tracking-widest text-muted sm:grid sm:px-5">
               <span className="col-span-1">N°</span>
               <span className="col-span-1" />
-              <span className="col-span-5">FILM</span>
+              <span className="col-span-4">FILM</span>
               <span className="col-span-1 text-center">VOTES</span>
               <span className="col-span-3" />
+              <span className="col-span-1" />
               <span className="col-span-1" />
             </div>
 
@@ -274,7 +298,7 @@ export default function WatchlistPanel({
                     <button
                       type="button"
                       onClick={() => handleOpenDetails(entry)}
-                      className="col-span-2 min-w-0 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brown sm:col-span-5"
+                      className="col-span-2 min-w-0 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brown sm:col-span-4"
                     >
                       <span className="block truncate font-serif text-2xl leading-tight sm:text-3xl">
                         {entry.movie.title}
@@ -298,7 +322,7 @@ export default function WatchlistPanel({
                       type="button"
                       onClick={() => void handleVote(entry)}
                       disabled={busyEntryId === entry.id}
-                      className={`col-span-3 row-start-2 justify-self-start h-9 rounded-full px-3 text-xs font-bold transition disabled:opacity-50 sm:col-span-3 sm:row-auto ${
+                      className={`col-span-2 row-start-2 justify-self-start h-9 rounded-full px-3 text-xs font-bold transition disabled:opacity-50 sm:col-span-3 sm:row-auto ${
                         hasVoted
                           ? 'border-2 border-brown text-brown'
                           : 'bg-brown text-paper hover:bg-ink-soft'
@@ -312,9 +336,19 @@ export default function WatchlistPanel({
                       disabled={busyEntryId === entry.id}
                       aria-label={`Lancer ${entry.movie.title} en séance`}
                       title="Lancer en séance"
-                      className="col-start-4 row-start-2 flex h-9 w-9 items-center justify-center rounded-full border-2 border-ink text-sm transition hover:bg-coral disabled:opacity-50 sm:col-span-1 sm:col-start-auto sm:row-auto"
+                      className="col-start-3 row-start-2 flex h-9 w-9 items-center justify-center rounded-full border-2 border-ink text-sm transition hover:bg-coral disabled:opacity-50 sm:col-span-1 sm:col-start-auto sm:row-auto"
                     >
                       ▶
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleRemove(entry)}
+                      disabled={busyEntryId === entry.id}
+                      aria-label={`Retirer ${entry.movie.title} de la liste`}
+                      title="Retirer de la liste"
+                      className="col-start-4 row-start-2 flex h-9 w-9 items-center justify-center rounded-full border-2 border-red text-sm text-red transition hover:bg-red hover:text-paper disabled:opacity-50 sm:col-span-1 sm:col-start-auto sm:row-auto"
+                    >
+                      ✕
                     </button>
                   </div>
                 );
@@ -573,6 +607,14 @@ export default function WatchlistPanel({
                 className="h-11 rounded-full bg-brown px-5 text-sm font-bold text-paper transition hover:bg-ink-soft disabled:opacity-50"
               >
                 ▶ Lancer une séance
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleRemove(selectedEntry)}
+                disabled={busyEntryId === selectedEntry.id}
+                className="h-11 rounded-full border-2 border-red px-5 text-sm font-bold text-red transition hover:bg-red hover:text-paper disabled:opacity-50"
+              >
+                Retirer de la liste
               </button>
             </div>
           </section>
