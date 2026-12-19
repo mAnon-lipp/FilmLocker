@@ -2,15 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import { searchTmdbMovies, createSession } from '@/app/actions/sessions';
+import type { TmdbMovieSelection } from '@/types/locker';
 import ModalFrame from './ModalFrame';
-
-type TmdbMovie = {
-  tmdbId: number;
-  title: string;
-  overview: string;
-  releaseDate: string;
-  posterPath: string | null;
-};
 
 function formatLocalDateInput(date: Date) {
   const offsetDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
@@ -25,13 +18,16 @@ function formatLocalDateTimeInput(date: Date) {
 export default function NewSessionModal({
   onClose,
   initialStatus,
+  initialMovie = null,
 }: {
   onClose: () => void;
   initialStatus: 'ACTIVE' | 'UPCOMING';
+  initialMovie?: TmdbMovieSelection | null;
 }) {
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<TmdbMovie[]>([]);
-  const [selectedMovie, setSelectedMovie] = useState<TmdbMovie | null>(null);
+  const [results, setResults] = useState<TmdbMovieSelection[]>([]);
+  const [selectedMovie, setSelectedMovie] =
+    useState<TmdbMovieSelection | null>(initialMovie);
   const [watchedDate, setWatchedDate] = useState(
     formatLocalDateInput(new Date())
   );

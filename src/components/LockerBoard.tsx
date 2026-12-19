@@ -10,7 +10,10 @@ import EditProfileModal from './EditProfileModal';
 import NewSessionModal from './NewSessionModal';
 import SessionDetailsModal from './SessionDetailsModal';
 import WatchlistPanel from './WatchlistPanel';
-import type { WatchlistEntryWithDetails } from '@/types/locker';
+import type {
+  TmdbMovieSelection,
+  WatchlistEntryWithDetails,
+} from '@/types/locker';
 
 export default function LockerBoard({
   currentUser,
@@ -34,6 +37,8 @@ export default function LockerBoard({
   const [newSessionStatus, setNewSessionStatus] = useState<
     'ACTIVE' | 'UPCOMING'
   >('ACTIVE');
+  const [newSessionMovie, setNewSessionMovie] =
+    useState<TmdbMovieSelection | null>(null);
   const [now] = useState(() => new Date());
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
@@ -120,6 +125,7 @@ export default function LockerBoard({
                 setNewSessionStatus(
                   activeTab === 'CALENDAR' ? 'UPCOMING' : 'ACTIVE'
                 );
+                setNewSessionMovie(null);
                 setIsNewModalOpen(true);
               }}
               className="h-11 rounded-full bg-brown px-5 text-sm font-bold text-paper transition hover:bg-ink-soft"
@@ -208,6 +214,7 @@ export default function LockerBoard({
             onOpen={(session) => setActiveSessionId(session.id)}
             onCreate={() => {
               setNewSessionStatus('ACTIVE');
+              setNewSessionMovie(null);
               setIsNewModalOpen(true);
             }}
           />
@@ -220,13 +227,25 @@ export default function LockerBoard({
           <WatchlistPanel
             entries={watchlist}
             currentUser={currentUser}
-            onLaunch={() => setActiveTab('ACTIVE')}
+            onLaunchNow={(movie) => {
+              setNewSessionStatus('ACTIVE');
+              setNewSessionMovie(movie);
+              setActiveTab('ACTIVE');
+              setIsNewModalOpen(true);
+            }}
+            onSchedule={(movie) => {
+              setNewSessionStatus('UPCOMING');
+              setNewSessionMovie(movie);
+              setActiveTab('CALENDAR');
+              setIsNewModalOpen(true);
+            }}
           />
         ) : (
           <CalendarPanel
             sessions={sessions}
             onSchedule={() => {
               setNewSessionStatus('UPCOMING');
+              setNewSessionMovie(null);
               setIsNewModalOpen(true);
             }}
           />
@@ -237,8 +256,10 @@ export default function LockerBoard({
         <NewSessionModal
           onClose={() => {
             setIsNewModalOpen(false);
+            setNewSessionMovie(null);
           }}
           initialStatus={newSessionStatus}
+          initialMovie={newSessionMovie}
         />
       )}
 

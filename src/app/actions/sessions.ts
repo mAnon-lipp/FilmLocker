@@ -2,6 +2,7 @@
 
 import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
+import type { TmdbMovieSelection } from '@/types/locker';
 
 // 1. Rechercher un film sur TMDB en français
 export async function searchTmdbMovies(query: string) {
@@ -46,13 +47,7 @@ export async function createSession(data: {
   watchedDate: string;
   status?: 'ACTIVE' | 'UPCOMING';
   reminderMinutesBefore?: number | null;
-  movie: {
-    tmdbId: number;
-    title: string;
-    overview: string;
-    releaseDate: string;
-    posterPath: string | null;
-  };
+  movie: TmdbMovieSelection;
 }) {
   const watchedDate = new Date(data.watchedDate);
   if (Number.isNaN(watchedDate.getTime())) {
@@ -101,6 +96,65 @@ export async function createSession(data: {
 
   revalidatePath('/');
   return session;
+}
+
+export async function updateScheduledSession(data: {
+  sessionId: string;
+  watchedDate: string;
+  reminderMinutesBefore: number | null;
+  movie: TmdbMovieSelection;
+}) {
+  const watchedDate = new Date(data.watchedDate);
+  if (!data.sessionId || Number.isNaN(watchedDate.getTime())) {
+    throw new Error('Les informations de la séance sont invalides.');
+  }
+  if (watchedDate <= new Date()) {
+    throw new Error('La date de la séance doit être dans le futur.');
+  }
+  if (
+    data.reminderMinutesBefore !== null &&
+    ![60, 1440].includes(data.reminderMinutesBefore)
+  ) {
+    throw new Error('Le délai de rappel est invalide.');
+  }
+  if (!Number.isInteger(data.movie.tmdbId) || !data.movie.title.trim()) {
+    throw new Error('Le film sélectionné est invalide.');
+  }
+
+  await prisma.$transaction(async (transaction) => {
+    const existingSession = await transaction.session.findUnique({
+      where: { id: data.sessionId },
+      select: { status: true },
+    });
+    if (existingSession?.status !== 'UPCOMING') {
+      throw new Error('Cette séance n’est plus planifiée.');
+    }
+
+    const movie = await transaction.movie.upsert({
+      where: { tmdbId: data.movie.tmdbId },
+      update: {},
+      create: {
+        tmdbId: data.movie.tmdbId,
+        title: data.movie.title,
+        overview: data.movie.overview,
+        releaseDate: data.movie.releaseDate,
+        posterPath: data.movie.posterPath,
+      },
+    });
+    const result = await transaction.session.updateMany({
+      where: { id: data.sessionId, status: 'UPCOMING' },
+      data: {
+        watchedDate,
+        reminderMinutesBefore: data.reminderMinutesBefore,
+        movieId: movie.id,
+      },
+    });
+    if (result.count === 0) {
+      throw new Error('Cette séance n’est plus planifiée.');
+    }
+  });
+
+  revalidatePath('/');
 }
 
 export async function updateSessionReminder(
@@ -250,6 +304,21 @@ export async function deleteSession(sessionId: string) {
   await prisma.session.delete({
     where: { id: sessionId },
   });
+
+  revalidatePath('/');
+}
+
+export async function deleteScheduledSession(sessionId: string) {
+  if (!sessionId) {
+    throw new Error('Séance invalide.');
+  }
+
+  const result = await prisma.session.deleteMany({
+    where: { id: sessionId, status: 'UPCOMING' },
+  });
+  if (result.count === 0) {
+    throw new Error('Cette séance n’est plus planifiée.');
+  }
 
   revalidatePath('/');
 }

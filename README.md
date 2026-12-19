@@ -14,12 +14,12 @@
   - Lancement d'une nouvelle séance via la recherche de films **TMDB** (titre, affiche HD, synopsis, date de sortie) et sélection de la date de visionnage.
   - Suivi en direct de la progression des votes du groupe (`votes / membres`) et indicateur visuel de statut personnel (*À noter* / *Tu as voté*).
 - **📅 Calendrier des séances :**
-  - Planification de soirées à venir, affichage dans un calendrier mensuel et démarrage manuel à la date prévue.
+  - Planification, modification et suppression de soirées à venir, affichage dans un calendrier mensuel et démarrage manuel à la date prévue.
   - Rappel visuel sur l'accueil à l'approche d'une séance et ajout des soirées à Google Calendar.
 - **🎬 À voir ensemble (watchlist partagée) :**
   - Propositions de films depuis TMDB, votes du groupe, filtres et tirage au sort.
   - Détails du film (synopsis, genres, classification disponible et mots-clés TMDB) avant de le choisir.
-  - Lancement direct d'une séance ou retrait d'une proposition depuis la liste.
+  - Choix de lancer une séance immédiatement ou de la planifier, depuis la liste ou le tirage au sort.
 - **⭐ Notation interactive & avis à chaud :**
   - Sélecteur d'étoiles interactif au survol et au clic de `0.5` à `5` étoiles (gestion des demi-étoiles).
   - Ajout ou modification libre de sa note et d'un commentaire facultatif.

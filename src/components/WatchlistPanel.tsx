@@ -7,11 +7,14 @@ import {
   toggleWatchlistVote,
 } from '@/app/actions/watchlist';
 import {
-  createSession,
   getTmdbMovieDetails,
   searchTmdbMovies,
 } from '@/app/actions/sessions';
-import type { UserProfile, WatchlistEntryWithDetails } from '@/types/locker';
+import type {
+  TmdbMovieSelection,
+  UserProfile,
+  WatchlistEntryWithDetails,
+} from '@/types/locker';
 
 type TmdbMovie = Omit<WatchlistEntryWithDetails['movie'], 'id'>;
 type WatchlistFilter = 'ALL' | 'POPULAR' | 'UNVOTED' | 'MINE';
@@ -32,11 +35,13 @@ const FILTERS: { id: WatchlistFilter; label: string }[] = [
 export default function WatchlistPanel({
   entries,
   currentUser,
-  onLaunch,
+  onLaunchNow,
+  onSchedule,
 }: {
   entries: WatchlistEntryWithDetails[];
   currentUser: UserProfile;
-  onLaunch: () => void;
+  onLaunchNow: (movie: TmdbMovieSelection) => void;
+  onSchedule: (movie: TmdbMovieSelection) => void;
 }) {
   const [filter, setFilter] = useState<WatchlistFilter>('ALL');
   const [query, setQuery] = useState('');
@@ -45,6 +50,8 @@ export default function WatchlistPanel({
   const [savingMovieId, setSavingMovieId] = useState<number | null>(null);
   const [busyEntryId, setBusyEntryId] = useState<string | null>(null);
   const [selectedEntryId, setSelectedEntryId] = useState<string | null>(null);
+  const [sessionChoiceEntry, setSessionChoiceEntry] =
+    useState<WatchlistEntryWithDetails | null>(null);
   const [details, setDetails] = useState<MovieDetails | null>(null);
   const [loadingDetails, setLoadingDetails] = useState(false);
   const [randomEntryId, setRandomEntryId] = useState<string | null>(null);
@@ -171,22 +178,6 @@ export default function WatchlistPanel({
       const message = 'Impossible de retirer ce film de la liste. Réessaie.';
       if (selectedEntryId === entry.id) setDetailsError(message);
       else setError(message);
-    } finally {
-      setBusyEntryId(null);
-    }
-  };
-
-  const handleLaunch = async (entry: WatchlistEntryWithDetails) => {
-    setBusyEntryId(entry.id);
-    setError('');
-    try {
-      await createSession({
-        watchedDate: new Date().toISOString().slice(0, 10),
-        movie: entry.movie,
-      });
-      onLaunch();
-    } catch {
-      setError('Impossible de lancer la séance. Réessaie.');
     } finally {
       setBusyEntryId(null);
     }
@@ -332,10 +323,10 @@ export default function WatchlistPanel({
                     </button>
                     <button
                       type="button"
-                      onClick={() => void handleLaunch(entry)}
+                      onClick={() => setSessionChoiceEntry(entry)}
                       disabled={busyEntryId === entry.id}
-                      aria-label={`Lancer ${entry.movie.title} en séance`}
-                      title="Lancer en séance"
+                      aria-label={`Choisir comment démarrer ${entry.movie.title}`}
+                      title="Lancer maintenant ou planifier"
                       className="col-start-3 row-start-2 flex h-9 w-9 items-center justify-center rounded-full border-2 border-ink text-sm transition hover:bg-coral disabled:opacity-50 sm:col-span-1 sm:col-start-auto sm:row-auto"
                     >
                       ▶
@@ -375,11 +366,11 @@ export default function WatchlistPanel({
                 </p>
                 <button
                   type="button"
-                  onClick={() => void handleLaunch(randomEntry)}
+                  onClick={() => setSessionChoiceEntry(randomEntry)}
                   disabled={busyEntryId === randomEntry.id}
                   className="mt-5 h-11 w-full rounded-full bg-coral px-4 font-bold text-ink transition hover:bg-paper disabled:opacity-50"
                 >
-                  ▶ Lancer en séance
+                  ▶ Lancer maintenant ou planifier
                 </button>
               </>
             ) : (
@@ -602,11 +593,13 @@ export default function WatchlistPanel({
               </button>
               <button
                 type="button"
-                onClick={() => void handleLaunch(selectedEntry)}
-                disabled={busyEntryId === selectedEntry.id}
-                className="h-11 rounded-full bg-brown px-5 text-sm font-bold text-paper transition hover:bg-ink-soft disabled:opacity-50"
+                onClick={() => {
+                  setSessionChoiceEntry(selectedEntry);
+                  handleCloseDetails();
+                }}
+                className="h-11 rounded-full bg-brown px-5 text-sm font-bold text-paper transition hover:bg-ink-soft"
               >
-                ▶ Lancer une séance
+                ▶ Lancer ou planifier
               </button>
               <button
                 type="button"
@@ -615,6 +608,66 @@ export default function WatchlistPanel({
                 className="h-11 rounded-full border-2 border-red px-5 text-sm font-bold text-red transition hover:bg-red hover:text-paper disabled:opacity-50"
               >
                 Retirer de la liste
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {sessionChoiceEntry && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-ink-soft/60 p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              setSessionChoiceEntry(null);
+            }
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="watchlist-session-choice-title"
+            className="relative w-full max-w-sm rounded-2xl bg-paper p-6 text-ink shadow-xl"
+          >
+            <button
+              type="button"
+              onClick={() => setSessionChoiceEntry(null)}
+              aria-label="Fermer"
+              className="absolute right-4 top-4 rounded-full p-2 text-brown transition hover:bg-coral"
+            >
+              ✕
+            </button>
+            <p className="text-xs font-bold uppercase tracking-wider text-muted">
+              Prochain film
+            </p>
+            <h3
+              id="watchlist-session-choice-title"
+              className="mt-2 pr-8 font-serif text-3xl leading-tight"
+            >
+              {sessionChoiceEntry.movie.title}
+            </h3>
+            <div className="mt-5 grid gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  const movie = sessionChoiceEntry.movie;
+                  setSessionChoiceEntry(null);
+                  onLaunchNow(movie);
+                }}
+                className="h-12 rounded-full bg-brown px-5 text-sm font-bold text-paper transition hover:bg-ink-soft"
+              >
+                ▶ Lancer la séance maintenant
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const movie = sessionChoiceEntry.movie;
+                  setSessionChoiceEntry(null);
+                  onSchedule(movie);
+                }}
+                className="h-12 rounded-full bg-coral px-5 text-sm font-bold text-ink transition hover:bg-paper-deep"
+              >
+                📅 Prévoir une séance
               </button>
             </div>
           </section>

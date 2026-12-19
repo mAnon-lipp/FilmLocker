@@ -5,6 +5,14 @@ export type UserProfile = {
   avatarUrl: string | null;
 };
 
+export type TmdbMovieSelection = {
+  tmdbId: number;
+  title: string;
+  overview: string;
+  releaseDate: string;
+  posterPath: string | null;
+};
+
 export type SessionWithDetails = {
   id: string;
   watchedDate: Date;

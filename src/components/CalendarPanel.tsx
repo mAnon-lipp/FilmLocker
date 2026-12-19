@@ -2,11 +2,13 @@
 
 import { useMemo, useState } from 'react';
 import {
+  deleteScheduledSession,
   startScheduledSession,
   updateSessionReminder,
 } from '@/app/actions/sessions';
 import { getGoogleCalendarUrl } from '@/lib/calendar';
 import type { SessionWithDetails } from '@/types/locker';
+import EditScheduledSessionModal from './EditScheduledSessionModal';
 
 const WEEKDAYS = ['LUN', 'MAR', 'MER', 'JEU', 'VEN', 'SAM', 'DIM'];
 const SESSION_COLORS = [
@@ -24,6 +26,18 @@ function getDateKey(date: Date) {
   return `${year}-${month}-${day}`;
 }
 
+function getCalendarEventDate(session: SessionWithDetails) {
+  const date = new Date(session.watchedDate);
+  if (
+    session.status === 'ARCHIVED' &&
+    date.getUTCHours() === 0 &&
+    date.getUTCMinutes() === 0
+  ) {
+    date.setHours(20, 0, 0, 0);
+  }
+  return date;
+}
+
 export default function CalendarPanel({
   sessions,
   onSchedule,
@@ -37,6 +51,8 @@ export default function CalendarPanel({
   const [now] = useState(() => new Date());
   const [selectedSession, setSelectedSession] =
     useState<SessionWithDetails | null>(null);
+  const [editingSession, setEditingSession] =
+    useState<SessionWithDetails | null>(null);
   const [openAgendaId, setOpenAgendaId] = useState<string | null>(null);
   const [updatingReminderId, setUpdatingReminderId] = useState<string | null>(
     null
@@ -44,12 +60,15 @@ export default function CalendarPanel({
   const [startingSessionId, setStartingSessionId] = useState<string | null>(
     null
   );
+  const [deletingSessionId, setDeletingSessionId] = useState<string | null>(
+    null
+  );
   const [error, setError] = useState<string | null>(null);
 
   const sessionsByDate = useMemo(() => {
     const grouped = new Map<string, SessionWithDetails[]>();
     for (const session of sessions) {
-      const key = getDateKey(new Date(session.watchedDate));
+      const key = getDateKey(getCalendarEventDate(session));
       grouped.set(key, [...(grouped.get(key) ?? []), session]);
     }
     return grouped;
@@ -135,6 +154,31 @@ export default function CalendarPanel({
     }
   };
 
+  const handleDeleteSession = async (session: SessionWithDetails) => {
+    const confirmed = window.confirm(
+      `Supprimer la séance planifiée de "${session.movie.title}" ?`
+    );
+    if (!confirmed) return;
+
+    setDeletingSessionId(session.id);
+    setError(null);
+    try {
+      await deleteScheduledSession(session.id);
+    } catch (deleteError) {
+      setError(
+        deleteError instanceof Error
+          ? deleteError.message
+          : 'Impossible de supprimer la séance.'
+      );
+    } finally {
+      setDeletingSessionId(null);
+    }
+  };
+
+  const selectedSessionDate = selectedSession
+    ? getCalendarEventDate(selectedSession)
+    : null;
+
   return (
     <section>
       <div className="mb-6">
@@ -206,6 +250,7 @@ export default function CalendarPanel({
                     </span>
                     <div className="mt-1 space-y-1">
                       {daySessions.map((session) => {
+                        const eventDate = getCalendarEventDate(session);
                         const eventColor =
                           session.status === 'ARCHIVED'
                             ? 'bg-paper-deep text-ink'
@@ -219,24 +264,18 @@ export default function CalendarPanel({
                             key={session.id}
                             onClick={() => setSelectedSession(session)}
                             aria-haspopup="dialog"
-                            aria-label={`Détails de ${session.movie.title}, ${new Date(
-                              session.watchedDate
-                            ).toLocaleTimeString('fr-FR', {
+                            aria-label={`Détails de ${session.movie.title}, ${eventDate.toLocaleTimeString('fr-FR', {
                               hour: '2-digit',
                               minute: '2-digit',
                             })}`}
-                            title={`${new Date(
-                              session.watchedDate
-                            ).toLocaleTimeString('fr-FR', {
+                            title={`${eventDate.toLocaleTimeString('fr-FR', {
                               hour: '2-digit',
                               minute: '2-digit',
                             })} ${session.movie.title}`}
                             className={`block w-full truncate rounded px-1 py-1 text-left text-[9px] font-bold leading-tight transition hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brown sm:text-[11px] ${eventColor}`}
                           >
                             <span className="hidden sm:inline">
-                              {new Date(
-                                session.watchedDate
-                              ).toLocaleTimeString('fr-FR', {
+                              {eventDate.toLocaleTimeString('fr-FR', {
                                 hour: '2-digit',
                                 minute: '2-digit',
                               })}{' '}
@@ -406,6 +445,26 @@ export default function CalendarPanel({
                             : 'Démarrer la séance'}
                         </button>
                       )}
+
+                      <div className="flex justify-between gap-3 border-t border-current/20 pt-2">
+                        <button
+                          type="button"
+                          onClick={() => setEditingSession(session)}
+                          className="px-1 py-1 text-sm font-bold underline"
+                        >
+                          Modifier
+                        </button>
+                        <button
+                          type="button"
+                          disabled={deletingSessionId === session.id}
+                          onClick={() => handleDeleteSession(session)}
+                          className="px-1 py-1 text-sm font-bold underline disabled:opacity-50"
+                        >
+                          {deletingSessionId === session.id
+                            ? 'Suppression...'
+                            : 'Supprimer'}
+                        </button>
+                      </div>
                     </div>
                   </article>
                 );
@@ -458,21 +517,18 @@ export default function CalendarPanel({
               {selectedSession.movie.title}
             </h3>
             <p className="mt-3 text-sm text-muted">
-              {new Date(selectedSession.watchedDate).toLocaleDateString(
-                'fr-FR',
-                {
-                  weekday: 'long',
-                  day: 'numeric',
-                  month: 'long',
-                  year: 'numeric',
-                }
-              )}
+              {selectedSessionDate?.toLocaleDateString('fr-FR', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+              })}
             </p>
             <p className="mt-1 text-lg font-bold">
-              {new Date(selectedSession.watchedDate).toLocaleTimeString(
-                'fr-FR',
-                { hour: '2-digit', minute: '2-digit' }
-              )}
+              {selectedSessionDate?.toLocaleTimeString('fr-FR', {
+                hour: '2-digit',
+                minute: '2-digit',
+              })}
             </p>
             {selectedSession.status === 'UPCOMING' && (
               <a
@@ -486,6 +542,13 @@ export default function CalendarPanel({
             )}
           </div>
         </div>
+      )}
+
+      {editingSession && (
+        <EditScheduledSessionModal
+          session={editingSession}
+          onClose={() => setEditingSession(null)}
+        />
       )}
     </section>
   );
